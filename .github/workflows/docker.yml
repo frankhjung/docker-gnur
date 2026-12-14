@@ -54,9 +54,9 @@ jobs:
           context: .
           push: true
           tags: |
-            frankhjung/python:latest
-            frankhjung/python:${{ github.sha }}
-            frankhjung/python:${{ steps.version.outputs.R_VERSION }}
+            frankhjung/gnur:latest
+            frankhjung/gnur:${{ github.sha }}
+            frankhjung/gnur:${{ steps.version.outputs.R_VERSION }}
             ghcr.io/${{ github.repository_owner }}/gnur:latest
             ghcr.io/${{ github.repository_owner }}/gnur:${{ github.sha }}
             ghcr.io/${{ github.repository_owner }}/gnur:${{ steps.version.outputs.R_VERSION }}

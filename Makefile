@@ -1,45 +1,49 @@
-#!/usr/bin/make
-
-.PHONY: build-image clean help run-container test-container version
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+MAKEFLAGS += --warn-undefined-variables
+.DELETE_ON_ERROR:
 
 .DEFAULT_GOAL := test-container
+
+.PHONY: build-image clean doctor help images test-container version
 
 PROJECT_NAME := gnur
 R_VERSION := $(shell awk -F= '/^ARG R_VERSION=/{print $$2; exit}' Dockerfile)
 DOCKER ?= docker
 
+BOLD := \033[1m
+YELLOW := \033[33m
+CYAN := \033[36m
+RESET := \033[0m
+
 help: ## Show this help message
-	@echo ""
-	@echo "Default goal: ${.DEFAULT_GOAL}"
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@printf '\nDefault goal: $(YELLOW)%s$(RESET)\n' '$(.DEFAULT_GOAL)'
+	@awk 'BEGIN {FS = ":.*##"; printf "\n$(BOLD)Usage:$(RESET)\n  make $(CYAN)<target>$(RESET)\n\n$(BOLD)Targets:$(RESET)\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  $(CYAN)%-15s$(RESET) %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 build-image: ## Build the Docker image
-	@$(DOCKER) build --build-arg R_VERSION=$(R_VERSION) -t $(PROJECT_NAME):$(R_VERSION) .
-	@$(DOCKER) tag $(PROJECT_NAME):$(R_VERSION) $(PROJECT_NAME):latest
+	@$(DOCKER) build --build-arg R_VERSION=$(R_VERSION) \
+		-t $(PROJECT_NAME):$(R_VERSION) \
+		-t $(PROJECT_NAME):latest .
 
 test-container: build-image ## Test the Docker image (sanity check)
 	@mkdir -p public
-	#@$(DOCKER) run --rm -v $(PWD):/workspace $(PROJECT_NAME):latest make.R test.Rmd public/test.html
-	$(DOCKER) run --rm -v $(PWD):/workspace $(PROJECT_NAME):latest make -B test
+	$(DOCKER) run --rm -v "$(CURDIR)":/workspace $(PROJECT_NAME):latest make.R test.Rmd public/test.html
 
 images: ## List local images for this project
 	@$(DOCKER) image ls $(PROJECT_NAME)
 
 doctor: ## Show Docker context, builder, and project images
-	@echo "== Docker context =="
+	@printf '== Docker context ==\n'
 	@$(DOCKER) context show
-	@echo
-	@echo "== Docker contexts =="
+	@printf '\n== Docker contexts ==\n'
 	@$(DOCKER) context ls
-	@echo
-	@echo "== Buildx builders =="
+	@printf '\n== Buildx builders ==\n'
 	@$(DOCKER) buildx ls
-	@echo
-	@echo "== Project images =="
+	@printf '\n== Project images ==\n'
 	@$(DOCKER) image ls $(PROJECT_NAME)
 
 version: build-image ## Show container version
-	@$(DOCKER) run --rm $(PROJECT_NAME) --version
+	@$(DOCKER) run --rm $(PROJECT_NAME):latest --version
 
 clean: ## Remove generated files
-	@$(RM) -rf public
+	@rm -rf public

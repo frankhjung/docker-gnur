@@ -5,6 +5,8 @@ date: "`r format(Sys.time(), format='%d %b %Y')`"
 labels: '[test, rmd, Docker]'
 ---
 
+![Test Rmd to HTML Docker Container](images/banner.jpg)
+
 ```{r setup, include=FALSE, echo=FALSE, message=FALSE, warning=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 require(ggplot2)

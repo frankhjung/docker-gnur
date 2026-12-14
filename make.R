@@ -1,60 +1,62 @@
-#!/usr/bin/env R
+#!/usr/bin/env Rscript
 
-# Render R markdown (Rmd) to HTML or PDF.
+# Render R Markdown (.Rmd) to HTML.
 #
 # Usage:
-#   R -q -f make.R --args [file.(html|pdf)] ...
-#   R --quiet --slave --vanilla --file=make.R --args [file.(html|pdf)] ...
+#   Rscript make.R <output.html>
+#   Rscript make.R <source.Rmd> <output.html>
 
-# load packages
-require(rmarkdown)
-
-# Check if pagedown is available for CSS-based PDFs
-pagedown_available <- requireNamespace("pagedown", quietly = TRUE)
-
-# require parameters: source file and output file
-args <- commandArgs(trailingOnly = TRUE)
-if (length(args) == 1) {
-  # Legacy mode: infer source from output
-  if (endsWith(args[1], "html")) {
-    render(
-      gsub("html$", "Rmd", args[1]),
-      html_document(
-        css = "files/article.css",
-        theme = NULL,
-        highlight = NULL,
-        self_contained = TRUE
-      )
-    )
-  } else if (endsWith(args[1], "pdf")) {
-    render(gsub("pdf$", "Rmd", args[1]), pdf_document())
+#' Parse CLI arguments into source and output paths
+#'
+#' @param args Character vector of trailing CLI arguments.
+#' @return Named list with `source_file` and `output_file`.
+parse_args <- function(args) {
+  if (length(args) == 1L) {
+    output_file <- args[1L]
+    source_file <- sub("\\.html$", ".Rmd", output_file)
+  } else if (length(args) == 2L) {
+    source_file <- args[1L]
+    output_file <- args[2L]
   } else {
-    stop("ERROR: output must end with .html or .pdf", call. = TRUE)
+    stop("Expected 1 or 2 arguments: [source.Rmd] <output.html>", call. = FALSE)
   }
-} else if (length(args) == 2) {
-  # New mode: source file and output file specified
-  source_file <- args[1]
-  output_file <- args[2]
-  if (endsWith(output_file, "html")) {
-    render(source_file,
-      html_document(
-        css = "files/article.css",
-        theme = NULL,
-        highlight = NULL,
-        self_contained = TRUE
-      ),
-      output_file = output_file
-    )
-  } else if (endsWith(output_file, "pdf")) {
-    # Use standard LaTeX PDF rendering to honour preamble.tex
-    render(source_file, pdf_document(
-      toc = TRUE,
-      toc_depth = 3,
-      includes = includes(in_header = "files/preamble.tex")
-    ), output_file = output_file)
-  } else {
-    stop("ERROR: output must end with .html or .pdf", call. = TRUE)
+
+  if (!endsWith(output_file, ".html")) {
+    stop("Output file must end with .html", call. = FALSE)
   }
-} else {
-  stop("ERROR: wrong number of arguments (expected 1 or 2)", call. = TRUE)
+
+  if (!file.exists(source_file)) {
+    stop(sprintf("Source file not found: %s", source_file), call. = FALSE)
+  }
+
+  list(source_file = source_file, output_file = output_file)
+}
+
+#' Render an R Markdown file to self-contained HTML
+#'
+#' @param source_file Path to the input `.Rmd` file.
+#' @param output_file Path to the output `.html` file.
+#' @return Invisibly returns the rendered output path.
+render_html <- function(source_file, output_file) {
+  output_dir <- dirname(output_file)
+  if (!dir.exists(output_dir)) {
+    dir.create(output_dir, recursive = TRUE)
+  }
+
+  rmarkdown::render(
+    input = source_file,
+    output_format = rmarkdown::html_document(
+      css = "files/article.css",
+      theme = NULL,
+      highlight = NULL,
+      self_contained = TRUE
+    ),
+    output_file = basename(output_file),
+    output_dir = output_dir
+  )
+}
+
+if (sys.nframe() == 0L) {
+  paths <- parse_args(commandArgs(trailingOnly = TRUE))
+  render_html(paths$source_file, paths$output_file)
 }
